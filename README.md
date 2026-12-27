@@ -9,7 +9,8 @@ paru -S limusic-bin-prerelease
 # or: yay -S limusic-bin-prerelease
 ```
 
-Launch **limusic** from the applications menu, or run `limusic-app`.
+Launch **limusic** from the applications menu, or run `limusic-native`
+(`limusic-app` works as an alias).
 
 Installing this removes `limusic-bin` (and vice versa) — both provide the same
 application files.
@@ -30,8 +31,8 @@ watch-prerelease.yml        polls upstream, starts update-prerelease.yml
 ```
 
 Upstream publishes **no `.deb` for prereleases** — only an AppImage — so this
-channel packages the AppImage. The bundled libraries are dropped and the system
-ones are used instead, keeping the package around 40 MB rather than 190 MB.
+channel packages the AppImage. The AppImage ships no libraries; the system ones
+are used instead.
 
 The workflows live on `main` because GitHub only runs `schedule` on the default
 branch; they check out this branch for the package files.

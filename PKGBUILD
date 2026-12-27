@@ -1,6 +1,9 @@
 # Maintainer: xiryuu <farrel2008ganteng@protonmail.com>
-# Prerelease channel: tracks upstream releases that are marked prerelease
-# (e.g. v1.4.0-rc.6). Upstream publishes no .deb for these, only an AppImage.
+# Prerelease channel: tracks the newest upstream release, rc or final. Upstream
+# publishes no .deb for prereleases, so both are packaged from the AppImage.
+# Since v2.0.0 that AppImage ships two binaries (limusic-native and the
+# limusic-login helper), a limusic-native.desktop entry and one 256x256 icon at
+# the image root, and bundles no libraries at all.
 pkgname=limusic-bin-prerelease
 _pkgname=limusic
 pkgver=1.6.0
@@ -30,21 +33,24 @@ prepare() {
 }
 
 package() {
-  # The AppImage bundles ~400 MB of libraries. The binary's RUNPATH
-  # ($ORIGIN/../lib) resolves to /usr/lib once installed, and every soname it
-  # needs is in depends, so only the application files are packaged and the
-  # bundled copies are dropped.
-  install -Dm755 squashfs-root/usr/bin/limusic-app "$pkgdir/usr/bin/limusic-app"
-  install -Dm644 squashfs-root/usr/share/applications/limusic.desktop \
-    "$pkgdir/usr/share/applications/limusic.desktop"
+  # Install the binaries under usr/lib with the same layout as the limusic-bin
+  # .deb wrappers, so switching between the two channels replaces files
+  # cleanly. The AppImage bundles no libraries: the binaries link only against
+  # system libraries, all covered by depends.
+  install -Dm755 squashfs-root/usr/bin/limusic-native \
+    "$pkgdir/usr/lib/limusic-native/limusic-native"
+  install -Dm755 squashfs-root/usr/bin/limusic-login \
+    "$pkgdir/usr/lib/limusic-native/limusic-login"
 
-  # Copy the icons individually rather than with `cp -a`: the squashfs keeps
-  # mode 0700 on its directories, so a recursive copy would ship icon folders
-  # that other users cannot read, and it would also carry over the empty
-  # hicolor size directories the AppImage happens to contain.
-  local icon rel
-  while IFS= read -r icon; do
-    rel="${icon#squashfs-root/}"
-    install -Dm644 "$icon" "$pkgdir/$rel"
-  done < <(find squashfs-root/usr/share/icons -type f -name '*.png')
+  install -d "$pkgdir/usr/bin"
+  ln -s ../lib/limusic-native/limusic-native "$pkgdir/usr/bin/limusic-native"
+  # Kept as an alias for scripts and muscle memory from the 1.x package names.
+  ln -s limusic-native "$pkgdir/usr/bin/limusic-app"
+
+  install -Dm644 squashfs-root/limusic-native.desktop \
+    "$pkgdir/usr/share/applications/limusic-native.desktop"
+
+  # The AppImage ships only the 256x256 icon.
+  install -Dm644 squashfs-root/limusic-native.png \
+    "$pkgdir/usr/share/icons/hicolor/256x256/apps/limusic-native.png"
 }
